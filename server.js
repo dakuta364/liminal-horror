@@ -23,9 +23,9 @@ server.listen(STATIC_PORT, '0.0.0.0', () => {
     const localIP = getLocalIp();
 
     console.log('\n' + '='.repeat(56));
-    console.log('  LIMINAL HORROR  -  LOCAL SERVER READY');
+    console.log('  THE THRESHOLD: WEB EXPERIENCE  -  LOCAL SERVER READY');
     console.log('='.repeat(56));
-    console.log(`  Local:  http://localhost:${STATIC_PORT}`);
-    console.log(`  LAN:    http://${localIP}:${STATIC_PORT}`);
+    console.log(`  Target URL: http://localhost:${STATIC_PORT}`);
+    console.log(`  Remote:     http://${localIP}:${STATIC_PORT}`);
     console.log('='.repeat(56) + '\n');
 });

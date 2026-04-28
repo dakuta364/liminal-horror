@@ -1,7 +1,7 @@
 {
-    "name": "liminal-horror-server",
+    "name": "the-threshold-interactive",
     "version": "1.0.0",
-    "description": "Local server for the singleplayer version of Liminal Horror",
+    "description": "Interactive web teaser for the Threshold project by Aether Media",
     "main": "server.js",
     "scripts": {
         "start": "node server.js"
