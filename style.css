@@ -1,0 +1,836 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body {
+    background-color: #000;
+    overflow: hidden;
+    /* Убираем скроллы */
+    font-family: 'Courier New', Courier, monospace;
+}
+
+#game-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+}
+
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 10;
+    pointer-events: none;
+    /* Чтобы клики проходили сквозь UI в игру */
+}
+
+/* --- Механика моргания (UI) --- */
+#blink-meter-container {
+    position: absolute;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#eye-icon {
+    width: 32px;
+    height: 32px;
+    opacity: 0.8;
+    filter: invert(1);
+    /* Делает черную иконку белой, если нужно */
+}
+
+#blink-bar-bg {
+    width: 200px;
+    height: 12px;
+    background: #333;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+#blink-bar-fill {
+    width: 100%;
+    height: 100%;
+    background: #fff;
+    transition: width 0.1s linear, background-color 0.3s ease;
+}
+
+/* --- Рука игрока --- */
+#player-hand {
+    position: absolute;
+    bottom: -10vh;
+    right: 0;
+    height: 90vh;
+    pointer-events: none;
+    transform-origin: bottom right;
+    filter: grayscale(0.6) brightness(0.28) contrast(1.2);
+    transition: filter 0.3s ease-in;
+}
+
+/* Размываем руку вместе с холстом игры при моргании */
+.eyes-closed #player-hand {
+    filter: grayscale(0.6) brightness(0.14) contrast(1.2) blur(8px);
+    transition: filter 0.1s ease-out;
+}
+
+/* --- Механика Выносливости (Спринт) --- */
+#stamina-meter-container {
+    position: absolute;
+    bottom: 30px;
+    left: 30px;
+    width: 250px;
+    height: 8px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    opacity: 0;
+    /* Скрыта по умолчанию */
+    transition: opacity 0.5s ease;
+    /* Плавное появление/исчезновение */
+}
+
+#stamina-meter-container.visible {
+    opacity: 1;
+    /* Становится видимой */
+}
+
+#stamina-bar-bg {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+#stamina-bar-fill {
+    width: 100%;
+    height: 100%;
+    background: #bbb;
+    /* Тускло-белый цвет */
+    transition: width 0.1s linear;
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 24px;
+}
+
+/* --- Физические веки --- */
+.eyelid {
+    position: absolute;
+    left: 0;
+    width: 100vw;
+    height: 50vh;
+    background-color: #000;
+    z-index: 20;
+    pointer-events: none;
+    transition: transform 0.15s cubic-bezier(0.4, 0, 1, 1);
+    /* Резко закрываются */
+}
+
+#eyelid-top {
+    top: 0;
+    transform: translateY(-100%);
+}
+
+#eyelid-bottom {
+    bottom: 0;
+    transform: translateY(100%);
+}
+
+/* Класс, который будет добавляться через JS при нажатии на Пробел */
+.eyes-closed #eyelid-top {
+    transform: translateY(0);
+}
+
+.eyes-closed #eyelid-bottom {
+    transform: translateY(0);
+}
+
+/* --- Стартовый экран --- */
+#start-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, #0a0005 0%, #000000 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    cursor: pointer;
+    font-family: 'Courier Prime', 'Courier New', monospace;
+}
+
+.menu-glow-bg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(80, 0, 10, 0.18) 0%, transparent 70%);
+    pointer-events: none;
+    animation: menuPulse 4s ease-in-out infinite;
+}
+
+@keyframes menuPulse {
+
+    0%,
+    100% {
+        opacity: 0.5;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    50% {
+        opacity: 1.0;
+        transform: translate(-50%, -50%) scale(1.15);
+    }
+}
+
+#menu-title {
+    font-size: 5rem;
+    letter-spacing: 14px;
+    margin-bottom: 12px;
+    color: #aaa;
+    text-shadow: 0 0 40px rgba(180, 0, 0, 0.4);
+    animation: titleFlicker 6s infinite;
+}
+
+@keyframes titleFlicker {
+
+    0%,
+    90%,
+    100% {
+        opacity: 1;
+    }
+
+    92% {
+        opacity: 0.6;
+    }
+
+    94% {
+        opacity: 1;
+    }
+
+    96% {
+        opacity: 0.3;
+    }
+
+    98% {
+        opacity: 1;
+    }
+}
+
+#menu-sub {
+    font-size: 1rem;
+    color: #555;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+}
+
+.controls {
+    margin-top: 12px;
+    color: #3a3a3a;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+}
+
+#win-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #050505;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    cursor: pointer;
+}
+
+#win-screen h1 {
+    font-size: 5rem;
+    letter-spacing: 12px;
+    margin-bottom: 20px;
+    color: #fff;
+    text-shadow: 0 0 20px #fff;
+}
+
+#win-screen.hidden {
+    display: none !important;
+}
+
+#confetti-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* --- Эффект мутности при моргании --- */
+#game-container canvas {
+    transition: filter 0.3s ease-in;
+    /* Плавное нарастание мутности */
+    filter: blur(0px);
+}
+
+.eyes-closed #game-container canvas {
+    filter: blur(8px) brightness(0.5);
+    /* Сильное размытие и легкое затемнение */
+    transition: filter 0.1s ease-out;
+    /* При открытии глаз зрение возвращается быстрее */
+}
+
+/* Обновляем анимацию век для эффекта "медленного схлопывания с ускорением" */
+.eyelid {
+    transition: transform 0.4s cubic-bezier(0.5, 0, 1, 1);
+}
+
+.eyes-closed #eyelid-top {
+    transform: translateY(0);
+}
+
+.eyes-closed #eyelid-bottom {
+    transform: translateY(0);
+}
+
+/* --- Эффекты Страха --- */
+#fear-vignette {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    /* Бордовый градиент по краям, прозрачный в центре */
+    background: radial-gradient(circle, transparent 50%, rgba(60, 0, 10, 0.6) 120%);
+    pointer-events: none;
+    opacity: 0;
+    /* Изначально скрыт */
+    transition: opacity 0.5s ease;
+    z-index: 5;
+}
+
+/* Тряска камеры при сильном страхе */
+@keyframes fearShake {
+    0% {
+        transform: translate(0px, 0px) scale(1);
+    }
+
+    25% {
+        transform: translate(1px, 2px) scale(1.01);
+        filter: blur(0.5px);
+    }
+
+    50% {
+        transform: translate(-2px, -1px) scale(1.005);
+        filter: blur(0px);
+    }
+
+    75% {
+        transform: translate(2px, 1px) scale(1.015);
+        filter: blur(1px);
+    }
+
+    100% {
+        transform: translate(0px, 0px) scale(1);
+    }
+}
+
+.high-fear canvas {
+    animation: fearShake 0.2s infinite ease-in-out;
+}
+
+/* --- Скример --- */
+#jumpscare-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #000;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#jumpscare-screen img {
+    width: 80vh;
+    /* Размер рожи */
+    height: 80vh;
+    object-fit: contain;
+    /* Анимация: масштабируется из точки до огромных размеров + бесконечная дикая тряска */
+    animation: jumpscareZoom 0.5s cubic-bezier(0.1, 0.9, 0.2, 1) forwards,
+        jumpscareShake 0.1s infinite;
+}
+
+@keyframes jumpscareZoom {
+    0% {
+        transform: scale(0.1);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1.5);
+        opacity: 1;
+    }
+}
+
+@keyframes jumpscareShake {
+    0% {
+        transform: scale(1.5) translate(0px, 0px) rotate(0deg);
+    }
+
+    20% {
+        transform: scale(1.51) translate(-10px, 5px) rotate(-1deg);
+    }
+
+    40% {
+        transform: scale(1.5) translate(10px, -5px) rotate(1deg);
+    }
+
+    60% {
+        transform: scale(1.49) translate(-5px, -10px) rotate(-0.5deg);
+    }
+
+    80% {
+        transform: scale(1.5) translate(5px, 10px) rotate(0.5deg);
+    }
+
+    100% {
+        transform: scale(1.5) translate(0px, 0px) rotate(0deg);
+    }
+}
+
+/* --- Сбор Кассет/Предохранителей --- */
+#objective-counter {
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    /* Переместили в левый верхний угол */
+    color: #fff;
+    font-size: 20px;
+    /* Сделали шрифт чуть больше, так как нет фона */
+    /* Усиленная черная обводка-тень, чтобы текст читался на любом фоне */
+    text-shadow: 2px 2px 4px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+    z-index: 10;
+}
+
+/* Ломанное, "рукописное" зачеркивание при выполнении цели */
+#objective-counter.completed::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -5px;
+    /* Линия зачеркивания чуть выходит за края текста */
+    right: -5px;
+    height: 15px;
+    /* Красная кривая линия (SVG) */
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'><path d='M 0,10 Q 15,3 30,12 T 60,8 T 100,10' stroke='%23c0392b' stroke-width='4' fill='none' stroke-linecap='round'/></svg>") no-repeat center;
+    background-size: 100% 100%;
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+#floating-e {
+    position: absolute;
+    color: #fff;
+    font-size: 24px;
+    font-weight: bold;
+    text-shadow: 2px 2px 0px #000, -1px -1px 0 #000, 1px -1px 0 #000;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 15;
+    transition: opacity 0.1s ease-in-out;
+}
+
+#interaction-container {
+    position: absolute;
+    top: 60%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    /* Изначально прозрачный */
+    transition: opacity 0.3s ease;
+    /* Плавное появление */
+    pointer-events: none;
+}
+
+/* Класс, который делает прогресс-бар видимым */
+#interaction-container.active {
+    opacity: 1;
+}
+
+#interaction-container .progress-bg {
+    width: 150px;
+    height: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #fff;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+}
+
+#interaction-progress {
+    width: 0%;
+    height: 100%;
+    background: #fff;
+}
+
+/* --- Кнопка музыки в меню --- */
+.music-btn-gloomy {
+    position: absolute;
+    bottom: 18vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 100px;
+    background: transparent;
+    border: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 110;
+}
+
+.music-btn-gloomy:hover {
+    transform: translateX(-50%) scale(1.1);
+    opacity: 1;
+}
+
+.music-icon {
+    width: 64px;
+    height: 64px;
+    fill: #222;
+    /* Тусклый в начале */
+    transition: fill 0.3s ease;
+}
+
+.music-btn-gloomy:hover .music-icon {
+    fill: #555;
+    /* Чуть светлее при наведении */
+}
+
+.music-btn-gloomy.active .music-icon {
+    fill: #666;
+}
+
+.music-btn-gloomy.active:hover .music-icon {
+    fill: #888;
+}
+
+/* --- Лобби --- */
+#lobby-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, #0a0005 0%, #000 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 150;
+    animation: panelSlideIn 0.5s ease forwards;
+}
+
+#lobby-screen.hidden {
+    display: none !important;
+}
+
+.lobby-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    min-width: 360px;
+    padding: 40px;
+    background: rgba(8, 0, 4, 0.9);
+    border: 1px solid rgba(100, 0, 15, 0.4);
+    border-radius: 6px;
+    box-shadow: 0 0 60px rgba(80, 0, 10, 0.3);
+    backdrop-filter: blur(16px);
+}
+
+.lobby-title {
+    font-family: 'Courier Prime', monospace;
+    font-size: 1.5rem;
+    letter-spacing: 8px;
+    color: #666;
+    text-align: center;
+}
+
+.lobby-code-block {
+    text-align: center;
+}
+
+.lobby-code-label {
+    font-size: 0.7rem;
+    letter-spacing: 5px;
+    color: #333;
+    margin-bottom: 8px;
+    font-family: 'Courier Prime', monospace;
+}
+
+.lobby-code-display {
+    font-size: 3rem;
+    letter-spacing: 14px;
+    color: #cc2244;
+    text-shadow: 0 0 18px rgba(200, 0, 30, 0.5);
+    font-family: 'Courier Prime', monospace;
+    padding: 10px 20px;
+    background: rgba(20, 0, 5, 0.6);
+    border: 1px solid rgba(100, 0, 15, 0.5);
+    border-radius: 4px;
+}
+
+.lobby-hint {
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    color: #2a2a2a;
+    font-family: 'Courier Prime', monospace;
+}
+
+.lobby-player-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.lobby-player-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    padding: 8px 16px;
+    border-radius: 3px;
+    transition: all 0.3s ease;
+}
+
+.lobby-player-slot.filled {
+    background: rgba(40, 0, 10, 0.5);
+    border: 1px solid rgba(100, 0, 15, 0.4);
+    color: #777;
+    animation: slotAppear 0.4s ease forwards;
+}
+
+@keyframes slotAppear {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.lobby-player-slot.empty {
+    background: rgba(10, 10, 10, 0.3);
+    border: 1px dashed rgba(40, 40, 40, 0.4);
+    color: #222;
+}
+
+.slot-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #cc2244;
+    box-shadow: 0 0 6px rgba(200, 0, 30, 0.6);
+    flex-shrink: 0;
+}
+
+.empty-dot {
+    background: #222;
+    box-shadow: none;
+}
+
+.lobby-status {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    color: #2a2a2a;
+    text-align: center;
+}
+
+.lobby-start-btn {
+    background: transparent;
+    border: 1px solid rgba(150, 0, 20, 0.6);
+    color: #999;
+    font-family: 'Courier Prime', monospace;
+    font-size: 1rem;
+    letter-spacing: 5px;
+    padding: 14px 40px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: 100%;
+}
+
+.lobby-start-btn:hover {
+    border-color: rgba(200, 0, 30, 0.8);
+    color: #ccc;
+    background: rgba(80, 0, 10, 0.3);
+    box-shadow: 0 0 20px rgba(180, 0, 20, 0.2);
+}
+
+.lobby-start-btn.hidden {
+    display: none !important;
+}
+
+.lobby-warn {
+    font-size: 0.8rem;
+    color: #553333;
+    letter-spacing: 2px;
+    font-family: 'Courier Prime', monospace;
+    transition: opacity 0.5s ease;
+    text-align: center;
+}
+
+.lobby-error-toast {
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 0, 5, 0.95);
+    border: 1px solid rgba(200, 0, 30, 0.5);
+    color: #aa3344;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    padding: 14px 28px;
+    border-radius: 4px;
+    z-index: 9999;
+    animation: fadeInUp 0.4s ease forwards;
+    text-align: center;
+}
+
+.lobby-error-toast.hidden {
+    display: none !important;
+}
+
+.lobby-loading-status {
+    margin-top: 15px;
+    font-size: 0.9rem;
+    color: #999;
+    letter-spacing: 1px;
+    transition: color 0.3s;
+}
+
+/* --- CRT TV ЭФФЕКТ (Старый телевизор) --- */
+.crt-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    /* Зеленоватый оттенок */
+    background: rgba(18, 255, 48, 0.02);
+    /* Сканирующие линии и шум */
+    background-image:
+        radial-gradient(circle, transparent 50%, rgba(0, 0, 0, 0.5) 120%),
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+    background-size: 100% 100%, 100% 4px, 12px 100%;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.8;
+}
+
+/* Эффект статического шума */
+.crt-overlay::after {
+    content: " ";
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: rgba(18, 16, 16, 0.1);
+    opacity: 0;
+    z-index: 1002;
+    pointer-events: none;
+    animation: crtFlicker 0.15s infinite;
+}
+
+@keyframes crtFlicker {
+    0% {
+        opacity: 0.032;
+    }
+
+    50% {
+        opacity: 0.039;
+    }
+
+    100% {
+        opacity: 0.031;
+    }
+}
+
+/* Скругление углов для всего экрана */
+#game-container,
+#start-screen,
+#lobby-screen {
+    filter: sepia(0.1) hue-rotate(60deg) contrast(1.1) brightness(1.05);
+}
+
+/* Симуляция выпуклого экрана через тень и градиент */
+body::after {
+    content: " ";
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.4), inset 0 0 150px rgba(0, 0, 0, 0.7);
+    z-index: 1005;
+    pointer-events: none;
+    border-radius: 40px;
+}
+
+body {
+    background-color: #000;
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    width: 100vw;
+}
